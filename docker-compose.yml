@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:15-alpine
+    env_file:
+      - .envs/.env.local
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - db
+    env_file:
+      - .envs/.env.local
+    environment:
+      DB_HOST: db
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+
+volumes:
+  db_data:

@@ -1,0 +1,76 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+venv/
+
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Development/Local files
+.git/
+.gitignore
+.env
+.python-version
+.coverage
+.coverage.*
+.cache
+coverage.xml
+*.cover
+.pytest_cache/
+.tox/
+.nox/
+htmlcov/
+.idea/
+.vscode/
+
+# Project specific
+/static/*/
+/media/*/
+/media/*.csv
+*.sql
+/logs/*/*
+!logs/*/.gitkeep
+*.log
+*.pot
+*.pyc
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Documentation
+docs/
+*.md
+README.md
+
+# Docker
+Dockerfile
+docker-compose.yml
+docker-compose.*.yml
+
+# Node/Frontend (if any)
+node_modules/
+npm-debug.log
+yarn-debug.log
+yarn-error.log
+
+# System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
