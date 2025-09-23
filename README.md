@@ -3,6 +3,9 @@
 ## Overview
 A comprehensive financial dashboard built with Django and PostgreSQL for analyzing short-term rental (STR) property performance. The application provides real-time analytics, revenue tracking, maintenance impact analysis, and guest review insights through an interactive web interface and RESTful API.
 
+### Architecture Decision: 
+Although the task provided freedom to use frontend tools, we strategically chose a backend-focused tech stack with PostgreSQL to ensure scalability for large datasets and optimal performance for complex analytics queries.
+
 ## Technology Stack
 - **Backend Framework**: Django 5.2.6 with Django REST Framework
 - **Database**: PostgreSQL 15 with optimized queries
