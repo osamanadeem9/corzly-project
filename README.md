@@ -32,7 +32,7 @@ Although the task provided freedom to use frontend tools, we strategically chose
 
 ### Quick Start
 ```bash
-git clone <repository-url>
+git clone https://github.com/osamanadeem9/corzly-project
 cd corzly-project
 
 # For ease of use, you can simply copy the sample env for initializing environment variables
