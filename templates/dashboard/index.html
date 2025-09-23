@@ -1,0 +1,263 @@
+<!-- dashboard/templates/dashboard/index.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Financial Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .controls { margin-bottom: 18px; }
+    .chart-card { width: 100%; max-width: 1000px; margin-bottom: 30px; }
+    label { margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Financial Dashboard - Short-Term Rentals</h1>
+
+  <div class="controls">
+    <label>Start: <input type="date" id="start" value="2023-01-01"></label>
+    <label>End: <input type="date" id="end" value="2025-09-01"></label>
+    <label>Properties:
+      <select id="properties" multiple style="min-width:300px;">
+        <option value="all" selected>All properties</option>
+        {% for prop in properties %}
+          <option value="{{ prop.property_id }}">{{ prop.property_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button id="apply">Apply</button>
+  </div>
+
+  <div class="chart-card">
+    <h3>Revenue over time (line)</h3>
+    <canvas id="revenueLine"></canvas>
+  </div>
+
+  <div class="chart-card">
+    <h3>Revenue by property (ranked bar)</h3>
+    <canvas id="revenueBar"></canvas>
+  </div>
+
+  <div class="chart-card">
+    <h3>Lost income due to maintenance (by property)</h3>
+    <canvas id="lostBar"></canvas>
+  </div>
+
+  <div class="chart-card">
+    <h3>Reviews over time (monthly avg rating)</h3>
+    <canvas id="reviewsLine"></canvas>
+  </div>
+
+  <div class="chart-card">
+    <h3>Lead time (histogram)</h3>
+    <canvas id="leadHist"></canvas>
+    <div id="leadStats"></div>
+  </div>
+
+<script>
+document.getElementById('apply').addEventListener('click', () => {
+  loadAll();
+});
+
+function getSelectedProperties() {
+  const sel = document.getElementById('properties');
+  const opts = Array.from(sel.selectedOptions).map(o => o.value);
+  if (opts.includes('all') || opts.length === 0) return 'all';
+  return opts.join(',');
+}
+
+async function loadAll() {
+  const start = document.getElementById('start').value;
+  const end = document.getElementById('end').value;
+  const props = getSelectedProperties();
+
+  await loadRevenue(start, end, props);
+  await loadMaintenance(start, end, props);
+  await loadReviews(start, end, props);
+  await loadLeadtime(start, end, props);
+}
+
+// Charts holders
+let revenueLineChart, revenueBarChart, lostBarChart, reviewsLineChart, leadHistChart;
+
+async function loadRevenue(start, end, props) {
+    const url = `/api/revenue/?start=${start}&end=${end}&properties=${props}&allocation=nightly`;
+
+    const res = await fetch(url);
+    const data = await res.json();
+
+    // Simple approach - keep dates as strings (works without time adapter)
+    const dates = data.time_series.map(d => d.date);
+    const revs = data.time_series.map(d => d.revenue);
+
+    if (revenueLineChart) revenueLineChart.destroy();
+    revenueLineChart = new Chart(document.getElementById('revenueLine'), {
+      type: 'line',
+      data: {
+        labels: dates,
+        datasets: [{
+          label: 'Revenue (USD)',
+          data: revs,
+          fill: false,
+          borderColor: 'rgb(75, 192, 192)',
+          backgroundColor: 'rgba(75, 192, 192, 0.2)',
+          tension: 0.1
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          tooltip: {
+            mode: 'index',
+            intersect: false
+          }
+        },
+        interaction: {
+          mode: 'nearest',
+          axis: 'x',
+          intersect: false
+        },
+        scales: {
+          y: {
+            title: { display: true, text: 'USD' },
+            beginAtZero: true
+          },
+          x: {
+            title: { display: true, text: 'Date' },
+            ticks: {
+              // Show every nth label to avoid crowding
+              maxTicksLimit: 10
+            }
+          }
+        }
+      }
+    });
+
+    // bar by property (this part stays the same)
+    const byprop = data.by_property;
+    const names = byprop.map(p => p.property_name);
+    const totals = byprop.map(p => p.revenue);
+    if (revenueBarChart) revenueBarChart.destroy();
+    revenueBarChart = new Chart(document.getElementById('revenueBar'), {
+      type: 'bar',
+      data: { labels: names, datasets: [{ label: 'Revenue (USD)', data: totals }]},
+      options: { indexAxis: 'y', scales: { x: { title: { display: true, text: 'USD' } } } }
+    });
+  }
+
+async function loadMaintenance(start, end, props) {
+  const url = `/api/maintenance/?start=${start}&end=${end}&properties=${props}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const names = data.by_property.map(p => p.property_name);
+  const lost = data.by_property.map(p => p.lost_income);
+  if (lostBarChart) lostBarChart.destroy();
+  lostBarChart = new Chart(document.getElementById('lostBar'), {
+    type: 'bar',
+    data: { labels: names, datasets: [{ label: 'Estimated lost income (USD)', data: lost }]},
+    options: { indexAxis: 'y', scales: { x: { title: { display: true, text: 'USD' } } } }
+  });
+}
+
+async function loadReviews(start, end, props) {
+  const url = `/api/reviews/?start=${start}&end=${end}&properties=${props}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const months = data.series.map(s => s.month);
+  const avg = data.series.map(s => s.avg_rating === null ? null : s.avg_rating);
+  const counts = data.series.map(s => s.count);
+  if (reviewsLineChart) reviewsLineChart.destroy();
+  reviewsLineChart = new Chart(document.getElementById('reviewsLine'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        {
+          label: 'Avg Rating',
+          data: avg,
+          yAxisID: 'y1',
+          borderColor: 'rgb(75, 192, 192)',
+          backgroundColor: 'rgba(75, 192, 192, 0.2)',
+          tension: 0.1,
+          fill: false
+        },
+        {
+          label: 'Review Count',
+          data: counts,
+          type: 'bar',
+          yAxisID: 'y2',
+          backgroundColor: 'rgba(255, 99, 132, 0.6)',
+          borderColor: 'rgb(255, 99, 132)',
+          borderWidth: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        tooltip: {
+          mode: 'index',
+          intersect: false
+        }
+      },
+      interaction: {
+        mode: 'nearest',
+        axis: 'x',
+        intersect: false
+      },
+      scales: {
+        y1: {
+          position: 'left',
+          title: { display: true, text: 'Avg Rating' },
+          min: 0,
+          max: 5,
+          ticks: {
+            stepSize: 0.5
+          }
+        },
+        y2: {
+          position: 'right',
+          title: { display: true, text: 'Review Count' },
+          grid: { drawOnChartArea: false },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+}
+
+async function loadLeadtime(start, end, props) {
+  const url = `/api/leadtime/?start=${start}&end=${end}&properties=${props}&bins=20`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const bins = data.histogram.bins;
+  const counts = data.histogram.counts;
+  // convert edges to readable buckets
+  const labels = [];
+  for (let i = 0; i < bins.length - 1; i++) {
+    labels.push(`${bins[i]} - ${bins[i+1]-1} days`);
+  }
+  if (leadHistChart) leadHistChart.destroy();
+  leadHistChart = new Chart(document.getElementById('leadHist'), {
+    type: 'bar',
+    data: { labels: labels, datasets: [{ label: 'Reservations', data: counts }]},
+    options: { scales: { y: { title: { display: true, text: 'Count' } } } }
+  });
+
+  // stats display
+  const overall = data.overall;
+  let html = `<p>Overall median lead days: ${overall.median ?? 'N/A'}; p90: ${overall.p90 ?? 'N/A'}</p>`;
+  html += '<ul>';
+  for (const p of data.by_property) {
+    html += `<li>${p.property_name}: median ${p.median ?? 'N/A'}; p90 ${p.p90 ?? 'N/A'} (count ${p.count})</li>`;
+  }
+  html += '</ul>';
+  document.getElementById('leadStats').innerHTML = html;
+}
+
+// initial load
+window.addEventListener('load', () => loadAll());
+</script>
+</body>
+</html>
