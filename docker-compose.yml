@@ -5,6 +5,8 @@ services:
       - .envs/.env.local
     volumes:
       - db_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
 
   web:
     build:
