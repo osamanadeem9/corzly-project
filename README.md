@@ -32,8 +32,8 @@ Although the task provided freedom to use frontend tools, we strategically chose
 
 ### Quick Start
 ```bash
-git clone https://github.com/osamanadeem9/corzly-project
-cd corzly-project
+git clone https://github.com/osamanadeem9/rentals-dashboard-django
+cd rentals-dashboard-django
 
 # For ease of use, you can simply copy the sample env for initializing environment variables
 cp .envs/.env.example .envs/.env.local
@@ -138,7 +138,7 @@ The application expects JSON data with the following structure:
 
 ### Project Structure
 ```
-corzly-project/
+rentals-dashboard-django/
 ├── analytics/           # Main Django app
 │   ├── models.py       # Database models
 │   ├── views.py        # API views and dashboard
